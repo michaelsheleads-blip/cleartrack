@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearTrack — Vocal Remover</title>
+  <!-- Embedded Red Microphone-with-Slash SVG Favicon -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f97316'/%3E%3Cstop offset='100%25' stop-color='%23ef4444'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23111115'/%3E%3Crect x='25' y='13' width='14' height='23' rx='7' fill='url(%23g)'/%3E%3Cpath d='M19 31a13 13 0 0 0 26 0' fill='none' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='32' y1='44' x2='32' y2='51' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='26' y1='51' x2='38' y2='51' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='15' y1='49' x2='49' y2='15' stroke='%23111115' stroke-width='7' stroke-linecap='round'/%3E%3Cline x1='15' y1='49' x2='49' y2='15' stroke='%23ef4444' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+  <style>
+    :root {
+      --bg: #111115;
+      --card: #18181f;
+      --accent: #ef4444;
+      --accent-2: #f97316;
+      --text: #ffffff;
+      --muted: #9ca3af;
+      --border: #2a2a35;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #271316 0%, var(--bg) 55%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 24px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .brand-logo {
+      width: 68px;
+      height: 68px;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 8px 18px rgba(239, 68, 68, 0.22));
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    h1 .clear {
+      color: #ffffff;
+    }
+
+    h1 .track {
+      color: var(--accent);
+    }
+
+    .tagline {
+      margin-top: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .upload-box {
+      display: block;
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 22px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 20px;
+      background: rgba(17, 17, 21, 0.45);
+    }
+
+    .upload-box:hover {
+      border-color: var(--accent);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .upload-box input {
+      display: none;
+    }
+
+    .file-name {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      word-break: break-all;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
+    .slider-group label span:last-child {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #272732;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-download {
+      grid-column: span 2;
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .progress-wrap {
+      margin-bottom: 14px;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: rgba(17, 17, 21, 0.7);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+      line-height: 1.45;
+    }
+
+    .support-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .btn-tip {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .btn-tip:hover {
+      background: rgba(239, 68, 68, 0.22);
+    }
+
+    .legal {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 0.72rem;
+      color: #6b7280;
+    }
+
+    /* Support Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 400px;
+      width: 100%;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .modal h2 {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+    }
+
+    .modal p {
+      margin: 0 0 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .tip-link {
+      display: block;
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .modal-close {
+      width: 100%;
+      background: #272732;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand-header">
+      <!-- ClearTrack Red Microphone-with-Slash Logo -->
+      <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org" aria-label="ClearTrack Logo">
+        <defs>
+          <linearGradient id="micGrad" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#f97316" />
+            <stop offset="100%" stop-color="#ef4444" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="16" fill="#111115" stroke="#2a2a35" stroke-width="2" />
+        <!-- Mic Capsule -->
+        <rect x="25" y="13" width="14" height="23" rx="7" fill="url(#micGrad)" />
+        <!-- Grille Lines -->
+        <line x1="26" y1="19" x2="38" y2="19" stroke="#111115" stroke-width="1.6" />
+        <line x1="25.5" y1="24" x2="38.5" y2="24" stroke="#111115" stroke-width="1.6" />
+        <line x1="26" y1="29" x2="38" y2="29" stroke="#111115" stroke-width="1.6" />
+        <!-- Mic Cradle & Stand -->
+        <path d="M19 31a13 13 0 0 0 26 0" stroke="url(#micGrad)" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="32" y1="44" x2="32" y2="51" stroke="url(#micGrad)" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="26" y1="51" x2="38" y2="51" stroke="url(#micGrad)" stroke-width="3.5" stroke-linecap="round" />
+        <!-- Cutout Gap + Red Slash -->
+        <line x1="15" y1="49" x2="49" y2="15" stroke="#111115" stroke-width="7.5" stroke-linecap="round" />
+        <line x1="15" y1="49" x2="49" y2="15" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+      </svg>
+
+      <h1><span class="clear">Clear</span><span class="track">Track</span></h1>
+      <div class="tagline">Vocal Remover</div>
+    </div>
+
+    <p class="subtitle">Remove vocals instantly in your browser. 100% free &amp; private — your songs never leave your device.</p>
+
+    <label class="upload-box" id="dropZone">
+      <strong>Tap to choose an MP3, WAV, or M4A song</strong>
+      <div class="file-name" id="fileName">No file selected</div>
+      <input type="file" id="audioInput" accept="audio/*" />
+    </label>
+
+    <div class="controls">
+      <div class="slider-group">
+        <label>
+          <span>Vocal Reduction</span>
+          <span id="reductionVal">100%</span>
+        </label>
+        <input type="range" id="reductionSlider" min="0" max="100" value="100" />
+      </div>
+
+      <div class="slider-group">
+        <label>
+          <span>Bass Recovery (keeps kick &amp; bass)</span>
+          <span id="bassVal">70%</span>
+        </label>
+        <input type="range" id="bassSlider" min="0" max="100" value="70" />
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <input type="range" id="seekBar" min="0" max="100" value="0" disabled />
+      <div class="time-row">
+        <span id="currentTime">0:00</span>
+        <span id="totalTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button class="btn-primary" id="playBtn" disabled>Play Preview</button>
+      <button class="btn-secondary" id="stopBtn" disabled>Stop</button>
+      <button class="btn-download" id="downloadBtn" disabled>Download Instrumental (.WAV)</button>
+    </div>
+
+    <div class="note">
+      <strong>Tip:</strong> Works best on stereo songs where vocals are centered. Keep Vocal Reduction at 100% to strip lead vocals, and adjust Bass Recovery if the beat sounds light.
+    </div>
+
+    <div class="support-bar">
+      <span>Enjoying ClearTrack?</span>
+      <button type="button" class="btn-tip" id="openTipBtn">Support the Creator</button>
+    </div>
+
+    <div class="legal">Process only audio you have permission to use.</div>
+  </div>
+
+  <!-- Support / Tip Modal -->
+  <div class="modal-backdrop" id="tipModal">
+    <div class="modal">
+      <h2>Support ClearTrack</h2>
+      <p>ClearTrack is 100% free to use with no limits. If it helped you make a backing track, consider leaving a small tip to support future updates!</p>
+      <!-- Replace the href below with your Ko-fi, Buy Me a Coffee, or Paystack payment link -->
+      <a
+        class="tip-link"
+        id="tipLink"
+        href="https://ko-fi.com"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Send a Tip
+      </a>
+      <button type="button" class="modal-close" id="closeTipBtn">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const audioInput = document.getElementById("audioInput");
+    const fileNameEl = document.getElementById("fileName");
+    const reductionSlider = document.getElementById("reductionSlider");
+    const bassSlider = document.getElementById("bassSlider");
+    const reductionVal = document.getElementById("reductionVal");
+    const bassVal = document.getElementById("bassVal");
+    const seekBar = document.getElementById("seekBar");
+    const currentTimeEl = document.getElementById("currentTime");
+    const totalTimeEl = document.getElementById("totalTime");
+    const playBtn = document.getElementById("playBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    // Tip modal controls
+    const tipModal = document.getElementById("tipModal");
+    const openTipBtn = document.getElementById("openTipBtn");
+    const closeTipBtn = document.getElementById("closeTipBtn");
+
+    openTipBtn.addEventListener("click", () => tipModal.classList.add("open"));
+    closeTipBtn.addEventListener("click", () => tipModal.classList.remove("open"));
+    tipModal.addEventListener("click", (e) => {
+      if (e.target === tipModal) tipModal.classList.remove("open");
+    });
+
+    let audioCtx = null;
+    let audioBuffer = null;
+    let sourceNode = null;
+    let isPlaying = false;
+    let startTime = 0;
+    let pauseOffset = 0;
+    let rafId = null;
+    let originalBaseName = "track";
+
+    let cancelGainNode = null;
+    let dryGainNode = null;
+    let bassGainNode = null;
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function buildProcessingGraph(ctx, source) {
+      const splitter = ctx.createChannelSplitter(2);
+      const merger = ctx.createChannelMerger(2);
+
+      const invertR = ctx.createGain();
+      invertR.gain.value = -1;
+
+      const sideSum = ctx.createGain();
+      sideSum.gain.value = 0.85;
+
+      const vocalNotch = ctx.createBiquadFilter();
+      vocalNotch.type = "peaking";
+      vocalNotch.frequency.value = 1800;
+      vocalNotch.Q.value = 1.2;
+      vocalNotch.gain.value = -4;
+
+      const dryGain = ctx.createGain();
+      const wetGain = ctx.createGain();
+
+      const bassFilter = ctx.createBiquadFilter();
+      bassFilter.type = "lowpass";
+      bassFilter.frequency.value = 140;
+      bassFilter.Q.value = 0.7;
+
+      const bassGain = ctx.createGain();
+
+      source.connect(splitter);
+      source.connect(dryGain);
+      source.connect(bassFilter);
+
+      splitter.connect(sideSum, 0);
+      splitter.connect(invertR, 1);
+      invertR.connect(sideSum);
+      sideSum.connect(vocalNotch);
+      vocalNotch.connect(wetGain);
+
+      bassFilter.connect(bassGain);
+
+      wetGain.connect(merger, 0, 0);
+      wetGain.connect(merger, 0, 1);
+
+      bassGain.connect(merger, 0, 0);
+      bassGain.connect(merger, 0, 1);
+
+      dryGain.connect(ctx.destination);
+      merger.connect(ctx.destination);
+
+      return { wetGain, dryGain, bassGain };
+    }
+
+    function applySliderValues() {
+      const reduction = Number(reductionSlider.value) / 100;
+      const bass = Number(bassSlider.value) / 100;
+
+      reductionVal.textContent = `${reductionSlider.value}%`;
+      bassVal.textContent = `${bassSlider.value}%`;
+
+      if (cancelGainNode && dryGainNode && bassGainNode) {
+        cancelGainNode.gain.value = reduction;
+        dryGainNode.gain.value = 1 - reduction;
+        bassGainNode.gain.value = bass * 0.9 * reduction;
+      }
+    }
+
+    reductionSlider.addEventListener("input", applySliderValues);
+    bassSlider.addEventListener("input", applySliderValues);
+
+    audioInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      stopPlayback(true);
+      originalBaseName = file.name.replace(/\.[^/.]+$/, "");
+      fileNameEl.textContent = `Loading: ${file.name}...`;
+
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+        if (audioBuffer.numberOfChannels < 2) {
+          fileNameEl.textContent = `${file.name} (Mono file — stereo tracks give best vocal removal)`;
+        } else {
+          fileNameEl.textContent = file.name;
+        }
+
+        seekBar.max = Math.floor(audioBuffer.duration);
+        seekBar.value = 0;
+        totalTimeEl.textContent = formatTime(audioBuffer.duration);
+        currentTimeEl.textContent = "0:00";
+
+        playBtn.disabled = false;
+        stopBtn.disabled = false;
+        downloadBtn.disabled = false;
+        seekBar.disabled = false;
+      } catch (err) {
+        fileNameEl.textContent = "Could not decode audio file. Try an MP3 or WAV.";
+        console.error(err);
+      }
+    });
+
+    function startPlayback() {
+      if (!audioBuffer) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      sourceNode = audioCtx.createBufferSource();
+      sourceNode.buffer = audioBuffer;
+
+      const nodes = buildProcessingGraph(audioCtx, sourceNode);
+      cancelGainNode = nodes.wetGain;
+      dryGainNode = nodes.dryGain;
+      bassGainNode = nodes.bassGain;
+      applySliderValues();
+
+      sourceNode.onended = () => {
+        if (isPlaying) stopPlayback(true);
+      };
+
+      startTime = audioCtx.currentTime - pauseOffset;
+      sourceNode.start(0, pauseOffset);
+      isPlaying = true;
+      playBtn.textContent = "Pause";
+      updateProgress();
+    }
+
+    function pausePlayback() {
+      if (!isPlaying) return;
+      isPlaying = false;
+      pauseOffset = audioCtx.currentTime - startTime;
+      if (sourceNode) {
+        sourceNode.onended = null;
+        sourceNode.stop();
+        sourceNode.disconnect();
+        sourceNode = null;
+      }
+      cancelAnimationFrame(rafId);
+      playBtn.textContent = "Play Preview";
+    }
+
+    function stopPlayback(resetPosition = true) {
+      isPlaying = false;
+      if (sourceNode) {
+        sourceNode.onended = null;
+        try { sourceNode.stop(); } catch (_) {}
+        sourceNode.disconnect();
+        sourceNode = null;
+      }
+      cancelAnimationFrame(rafId);
+      if (resetPosition) {
+        pauseOffset = 0;
+        seekBar.value = 0;
+        currentTimeEl.textContent = "0:00";
+      }
+      playBtn.textContent = "Play Preview";
+    }
+
+    function updateProgress() {
+      if (!isPlaying || !audioBuffer) return;
+      const elapsed = audioCtx.currentTime - startTime;
+      if (elapsed >= audioBuffer.duration) {
+        stopPlayback(true);
+        return;
+      }
+      seekBar.value = Math.floor(elapsed);
+      currentTimeEl.textContent = formatTime(elapsed);
+      rafId = requestAnimationFrame(updateProgress);
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (isPlaying) pausePlayback();
+      else startPlayback();
+    });
+
+    stopBtn.addEventListener("click", () => stopPlayback(true));
+
+    seekBar.addEventListener("input", () => {
+      const wasPlaying = isPlaying;
+      if (isPlaying) pausePlayback();
+      pauseOffset = Number(seekBar.value);
+      currentTimeEl.textContent = formatTime(pauseOffset);
+      if (wasPlaying) startPlayback();
+    });
+
+    downloadBtn.addEventListener("click", async () => {
+      if (!audioBuffer) return;
+
+      downloadBtn.disabled = true;
+      downloadBtn.textContent = "Rendering WAV...";
+
+      try {
+        const offlineCtx = new OfflineAudioContext(
+          2,
+          audioBuffer.length,
+          audioBuffer.sampleRate
+        );
+
+        const offlineSource = offlineCtx.createBufferSource();
+        offlineSource.buffer = audioBuffer;
+
+        const nodes = buildProcessingGraph(offlineCtx, offlineSource);
+        const reduction = Number(reductionSlider.value) / 100;
+        const bass = Number(bassSlider.value) / 100;
+
+        nodes.wetGain.gain.value = reduction;
+        nodes.dryGain.gain.value = 1 - reduction;
+        nodes.bassGain.gain.value = bass * 0.9 * reduction;
+
+        offlineSource.start(0);
+        const renderedBuffer = await offlineCtx.startRendering();
+        const wavBlob = audioBufferToWav(renderedBuffer);
+
+        const url = URL.createObjectURL(wavBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${originalBaseName}_ClearTrack.wav`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        alert("Failed to export audio.");
+        console.error(err);
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = "Download Instrumental (.WAV)";
+      }
+    });
+
+    function audioBufferToWav(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const format = 1;
+      const bitDepth = 16;
+
+      const samples = buffer.length;
+      const blockAlign = (numChannels * bitDepth) / 8;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = samples * blockAlign;
+      const arrayBuffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(arrayBuffer);
+
+      function writeString(offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(0, "RIFF");
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, "WAVE");
+      writeString(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, format, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeString(36, "data");
+      view.setUint32(40, dataSize, true);
+
+      const channels = [];
+      for (let c = 0; c < numChannels; c++) {
+        channels.push(buffer.getChannelData(c));
+      }
+
+      let offset = 44;
+      for (let i = 0; i < samples; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          let sample = Math.max(-1, Math.min(1, channels[c][i]));
+          sample = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
+          view.setInt16(offset, sample, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([arrayBuffer], { type: "audio/wav" });
+    }
+  </script>
+</body>
+</html>
