@@ -10,7 +10,7 @@
     type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f97316'/%3E%3Cstop offset='100%25' stop-color='%23ef4444'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23111115'/%3E%3Crect x='25' y='13' width='14' height='23' rx='7' fill='url(%23g)'/%3E%3Cpath d='M19 31a13 13 0 0 0 26 0' fill='none' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='32' y1='44' x2='32' y2='51' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='26' y1='51' x2='38' y2='51' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='15' y1='49' x2='49' y2='15' stroke='%23111115' stroke-width='7' stroke-linecap='round'/%3E%3Cline x1='15' y1='49' x2='49' y2='15' stroke='%23ef4444' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"
   />
-  <!-- Lightweight Browser MP3 Encoder -->
+  <!-- Full CDN URL for Browser MP3 Encoder -->
   <script src="https://jsdelivr.net"></script>
   <style>
     :root {
@@ -173,10 +173,6 @@
       font-size: 0.8rem;
       font-weight: 600;
       flex-shrink: 0;
-    }
-
-    .btn-discard:hover {
-      background: rgba(239, 68, 68, 0.25);
     }
 
     .controls {
@@ -392,14 +388,12 @@
 
     <p class="subtitle">Remove vocals instantly in your browser. 100% free &amp; private — your songs never leave your device.</p>
 
-    <!-- Upload Box (shown when no track is loaded) -->
     <label class="upload-box" id="dropZone">
       <strong>Tap to choose an MP3, WAV, or M4A song</strong>
       <div class="file-name" id="fileName">No file selected</div>
       <input type="file" id="audioInput" accept="audio/*" />
     </label>
 
-    <!-- Active Song Bar with Discard / Change Button -->
     <div class="active-track-bar" id="activeTrackBar">
       <div class="active-track-info">
         <div class="active-track-label">Loaded Song</div>
@@ -442,7 +436,7 @@
     </div>
 
     <div class="note">
-      <strong>Tip:</strong> Use <strong>Download MP3</strong> (~5–8 MB) to share easily on WhatsApp. Adjust <strong>Kick &amp; Bass Punch</strong> if you want heavier low-end thump.
+      <strong>Tip:</strong> Move the <strong>Vocal Reduction</strong> slider while playing to hear the difference immediately. Use <strong>Download MP3</strong> (~5–8 MB) to share easily on WhatsApp.
     </div>
 
     <div class="support-bar">
@@ -453,7 +447,6 @@
     <div class="legal">Process only audio you have permission to use.</div>
   </div>
 
-  <!-- Support / Tip Modal -->
   <div class="modal-backdrop" id="tipModal">
     <div class="modal">
       <h2>Support ClearTrack</h2>
@@ -491,7 +484,6 @@
     const downloadMp3Btn = document.getElementById("downloadMp3Btn");
     const downloadWavBtn = document.getElementById("downloadWavBtn");
 
-    // Tip modal controls
     const tipModal = document.getElementById("tipModal");
     const openTipBtn = document.getElementById("openTipBtn");
     const closeTipBtn = document.getElementById("closeTipBtn");
@@ -511,7 +503,7 @@
     let rafId = null;
     let originalBaseName = "track";
 
-    let cancelGainNode = null;
+    let wetGainNode = null;
     let dryGainNode = null;
     let bassGainNode = null;
 
@@ -526,24 +518,36 @@
       const splitter = ctx.createChannelSplitter(2);
       const merger = ctx.createChannelMerger(2);
 
-      // Phase cancellation path (Left - Right)
+      // 1. Side (L - R) extraction removes center-panned lead vocals
       const invertR = ctx.createGain();
-      invertR.gain.value = -1;
+      invertR.gain.value = -1.0;
 
       const sideSum = ctx.createGain();
-      sideSum.gain.value = 0.85;
+      sideSum.gain.value = 1.0;
 
-      // Subtle vocal presence notch around 1.8 kHz
-      const vocalNotch = ctx.createBiquadFilter();
-      vocalNotch.type = "peaking";
-      vocalNotch.frequency.value = 1800;
-      vocalNotch.Q.value = 1.2;
-      vocalNotch.gain.value = -4;
+      // 2. Deep dual-band vocal suppression for residual wide/reverb vocals
+      const vocalCutLow = ctx.createBiquadFilter();
+      vocalCutLow.type = "peaking";
+      vocalCutLow.frequency.value = 1100;
+      vocalCutLow.Q.value = 1.0;
+      vocalCutLow.gain.value = -10;
+
+      const vocalCutHigh = ctx.createBiquadFilter();
+      vocalCutHigh.type = "peaking";
+      vocalCutHigh.frequency.value = 2800;
+      vocalCutHigh.Q.value = 1.1;
+      vocalCutHigh.gain.value = -12;
+
+      // High-shelf air boost so hats & cymbals stay bright after vocal cut
+      const airBoost = ctx.createBiquadFilter();
+      airBoost.type = "highshelf";
+      airBoost.frequency.value = 6500;
+      airBoost.gain.value = 5;
 
       const dryGain = ctx.createGain();
       const wetGain = ctx.createGain();
 
-      // Enhanced Kick & Bass Recovery Chain (210 Hz crossover + 95 Hz punch)
+      // 3. Dedicated Kick & Sub-Bass Recovery (< 210 Hz)
       const bassLowpass = ctx.createBiquadFilter();
       bassLowpass.type = "lowpass";
       bassLowpass.frequency.value = 210;
@@ -557,7 +561,7 @@
 
       const bassGain = ctx.createGain();
 
-      // Gentle master limiter to prevent clipping when kick is boosted
+      // 4. Master limiter to keep output clean & loud without distortion
       const limiter = ctx.createDynamicsCompressor();
       limiter.threshold.value = -2.5;
       limiter.knee.value = 6;
@@ -565,19 +569,25 @@
       limiter.attack.value = 0.003;
       limiter.release.value = 0.15;
 
+      // Connect source
       source.connect(splitter);
       source.connect(dryGain);
       source.connect(bassLowpass);
 
+      // Side vocal-cancelled chain
       splitter.connect(sideSum, 0);
       splitter.connect(invertR, 1);
       invertR.connect(sideSum);
-      sideSum.connect(vocalNotch);
-      vocalNotch.connect(wetGain);
+      sideSum.connect(vocalCutLow);
+      vocalCutLow.connect(vocalCutHigh);
+      vocalCutHigh.connect(airBoost);
+      airBoost.connect(wetGain);
 
+      // Bass recovery chain
       bassLowpass.connect(kickPunch);
       kickPunch.connect(bassGain);
 
+      // Route to stereo output
       wetGain.connect(merger, 0, 0);
       wetGain.connect(merger, 0, 1);
 
@@ -598,10 +608,9 @@
       reductionVal.textContent = `${reductionSlider.value}%`;
       bassVal.textContent = `${bassSlider.value}%`;
 
-      if (cancelGainNode && dryGainNode && bassGainNode) {
-        cancelGainNode.gain.value = reduction;
+      if (wetGainNode && dryGainNode && bassGainNode) {
+        wetGainNode.gain.value = reduction;
         dryGainNode.gain.value = 1 - reduction;
-        // Up to 2.1x recovery gain for strong kick & bass punch
         bassGainNode.gain.value = bass * 2.1 * reduction;
       }
     }
@@ -680,7 +689,7 @@
       sourceNode.buffer = audioBuffer;
 
       const nodes = buildProcessingGraph(audioCtx, sourceNode);
-      cancelGainNode = nodes.wetGain;
+      wetGainNode = nodes.wetGain;
       dryGainNode = nodes.dryGain;
       bassGainNode = nodes.bassGain;
       applySliderValues();
@@ -787,11 +796,10 @@
       URL.revokeObjectURL(url);
     }
 
-    // Export compact 128 kbps MP3 (WhatsApp ready)
     downloadMp3Btn.addEventListener("click", async () => {
       if (!audioBuffer) return;
       if (typeof lamejs === "undefined") {
-        alert("MP3 encoder is still loading. Try again in a moment or use WAV download.");
+        alert("MP3 encoder could not load (check internet connection) or use WAV download.");
         return;
       }
 
@@ -799,7 +807,6 @@
       downloadWavBtn.disabled = true;
       downloadMp3Btn.textContent = "Encoding MP3... Please wait";
 
-      // Let UI update before heavy encoding loop
       await new Promise((r) => setTimeout(r, 40));
 
       try {
@@ -816,7 +823,6 @@
       }
     });
 
-    // Export uncompressed WAV
     downloadWavBtn.addEventListener("click", async () => {
       if (!audioBuffer) return;
 
