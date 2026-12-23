@@ -939,7 +939,7 @@
       nodes.midSideWetGain.gain.value = w.midSideWeight;
       nodes.karaokeWetGain.gain.value = w.karaokeWeight;
       nodes.dryGain.gain.value = w.dryWeight;
-      nodes.bassGainNode.gain.value = bass * 1.65 * reduction;
+      nodes.bassGain.gain.value = bass * 1.65 * reduction;
 
       offlineSource.start(0);
       return await offlineCtx.startRendering();
