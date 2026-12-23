@@ -10,6 +10,8 @@
     type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f97316'/%3E%3Cstop offset='100%25' stop-color='%23ef4444'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23111115'/%3E%3Crect x='25' y='13' width='14' height='23' rx='7' fill='url(%23g)'/%3E%3Cpath d='M19 31a13 13 0 0 0 26 0' fill='none' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='32' y1='44' x2='32' y2='51' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='26' y1='51' x2='38' y2='51' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='15' y1='49' x2='49' y2='15' stroke='%23111115' stroke-width='7' stroke-linecap='round'/%3E%3Cline x1='15' y1='49' x2='49' y2='15' stroke='%23ef4444' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"
   />
+  <!-- Lightweight Browser MP3 Encoder -->
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg: #111115;
@@ -53,13 +55,13 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .brand-logo {
-      width: 68px;
-      height: 68px;
-      margin-bottom: 10px;
+      width: 64px;
+      height: 64px;
+      margin-bottom: 8px;
       filter: drop-shadow(0 8px 18px rgba(239, 68, 68, 0.22));
     }
 
@@ -89,7 +91,7 @@
     }
 
     .subtitle {
-      margin: 0 0 20px;
+      margin: 0 0 18px;
       text-align: center;
       color: var(--muted);
       font-size: 0.88rem;
@@ -100,11 +102,11 @@
       display: block;
       border: 2px dashed var(--border);
       border-radius: 14px;
-      padding: 22px 16px;
+      padding: 20px 16px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.2s, background 0.2s;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       background: rgba(17, 17, 21, 0.45);
     }
 
@@ -124,11 +126,64 @@
       word-break: break-all;
     }
 
+    .active-track-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(17, 17, 21, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+
+    .active-track-bar.visible {
+      display: flex;
+    }
+
+    .active-track-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .active-track-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .active-track-name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .btn-discard {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .btn-discard:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
     .controls {
       display: flex;
       flex-direction: column;
       gap: 16px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .slider-group label {
@@ -186,10 +241,19 @@
       border: 1px solid var(--border);
     }
 
-    .btn-download {
+    .btn-download-mp3 {
       grid-column: span 2;
       background: var(--success);
       color: #052e16;
+    }
+
+    .btn-download-wav {
+      grid-column: span 2;
+      background: #272732;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      padding: 10px 14px;
     }
 
     .progress-wrap {
@@ -237,10 +301,6 @@
       font-weight: 600;
     }
 
-    .btn-tip:hover {
-      background: rgba(239, 68, 68, 0.22);
-    }
-
     .legal {
       margin-top: 10px;
       text-align: center;
@@ -248,7 +308,6 @@
       color: #6b7280;
     }
 
-    /* Support Modal */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -308,7 +367,6 @@
 <body>
   <div class="app">
     <div class="brand-header">
-      <!-- ClearTrack Red Microphone-with-Slash Logo -->
       <svg class="brand-logo" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org" aria-label="ClearTrack Logo">
         <defs>
           <linearGradient id="micGrad" x1="16" y1="12" x2="48" y2="52" gradientUnits="userSpaceOnUse">
@@ -317,17 +375,13 @@
           </linearGradient>
         </defs>
         <rect width="64" height="64" rx="16" fill="#111115" stroke="#2a2a35" stroke-width="2" />
-        <!-- Mic Capsule -->
         <rect x="25" y="13" width="14" height="23" rx="7" fill="url(#micGrad)" />
-        <!-- Grille Lines -->
         <line x1="26" y1="19" x2="38" y2="19" stroke="#111115" stroke-width="1.6" />
         <line x1="25.5" y1="24" x2="38.5" y2="24" stroke="#111115" stroke-width="1.6" />
         <line x1="26" y1="29" x2="38" y2="29" stroke="#111115" stroke-width="1.6" />
-        <!-- Mic Cradle & Stand -->
         <path d="M19 31a13 13 0 0 0 26 0" stroke="url(#micGrad)" stroke-width="3.5" stroke-linecap="round" />
         <line x1="32" y1="44" x2="32" y2="51" stroke="url(#micGrad)" stroke-width="3.5" stroke-linecap="round" />
         <line x1="26" y1="51" x2="38" y2="51" stroke="url(#micGrad)" stroke-width="3.5" stroke-linecap="round" />
-        <!-- Cutout Gap + Red Slash -->
         <line x1="15" y1="49" x2="49" y2="15" stroke="#111115" stroke-width="7.5" stroke-linecap="round" />
         <line x1="15" y1="49" x2="49" y2="15" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
       </svg>
@@ -338,11 +392,21 @@
 
     <p class="subtitle">Remove vocals instantly in your browser. 100% free &amp; private — your songs never leave your device.</p>
 
+    <!-- Upload Box (shown when no track is loaded) -->
     <label class="upload-box" id="dropZone">
       <strong>Tap to choose an MP3, WAV, or M4A song</strong>
       <div class="file-name" id="fileName">No file selected</div>
       <input type="file" id="audioInput" accept="audio/*" />
     </label>
+
+    <!-- Active Song Bar with Discard / Change Button -->
+    <div class="active-track-bar" id="activeTrackBar">
+      <div class="active-track-info">
+        <div class="active-track-label">Loaded Song</div>
+        <div class="active-track-name" id="activeTrackName">song.mp3</div>
+      </div>
+      <button type="button" class="btn-discard" id="discardBtn">Discard &amp; New</button>
+    </div>
 
     <div class="controls">
       <div class="slider-group">
@@ -355,10 +419,10 @@
 
       <div class="slider-group">
         <label>
-          <span>Bass Recovery (keeps kick &amp; bass)</span>
-          <span id="bassVal">70%</span>
+          <span>Kick &amp; Bass Punch</span>
+          <span id="bassVal">85%</span>
         </label>
-        <input type="range" id="bassSlider" min="0" max="100" value="70" />
+        <input type="range" id="bassSlider" min="0" max="100" value="85" />
       </div>
     </div>
 
@@ -373,11 +437,12 @@
     <div class="buttons">
       <button class="btn-primary" id="playBtn" disabled>Play Preview</button>
       <button class="btn-secondary" id="stopBtn" disabled>Stop</button>
-      <button class="btn-download" id="downloadBtn" disabled>Download Instrumental (.WAV)</button>
+      <button class="btn-download-mp3" id="downloadMp3Btn" disabled>Download MP3 (WhatsApp Ready)</button>
+      <button class="btn-download-wav" id="downloadWavBtn" disabled>Download WAV (Uncompressed)</button>
     </div>
 
     <div class="note">
-      <strong>Tip:</strong> Works best on stereo songs where vocals are centered. Keep Vocal Reduction at 100% to strip lead vocals, and adjust Bass Recovery if the beat sounds light.
+      <strong>Tip:</strong> Use <strong>Download MP3</strong> (~5–8 MB) to share easily on WhatsApp. Adjust <strong>Kick &amp; Bass Punch</strong> if you want heavier low-end thump.
     </div>
 
     <div class="support-bar">
@@ -393,7 +458,6 @@
     <div class="modal">
       <h2>Support ClearTrack</h2>
       <p>ClearTrack is 100% free to use with no limits. If it helped you make a backing track, consider leaving a small tip to support future updates!</p>
-      <!-- Replace the href below with your Ko-fi, Buy Me a Coffee, or Paystack payment link -->
       <a
         class="tip-link"
         id="tipLink"
@@ -408,8 +472,13 @@
   </div>
 
   <script>
+    const dropZone = document.getElementById("dropZone");
     const audioInput = document.getElementById("audioInput");
     const fileNameEl = document.getElementById("fileName");
+    const activeTrackBar = document.getElementById("activeTrackBar");
+    const activeTrackName = document.getElementById("activeTrackName");
+    const discardBtn = document.getElementById("discardBtn");
+
     const reductionSlider = document.getElementById("reductionSlider");
     const bassSlider = document.getElementById("bassSlider");
     const reductionVal = document.getElementById("reductionVal");
@@ -419,7 +488,8 @@
     const totalTimeEl = document.getElementById("totalTime");
     const playBtn = document.getElementById("playBtn");
     const stopBtn = document.getElementById("stopBtn");
-    const downloadBtn = document.getElementById("downloadBtn");
+    const downloadMp3Btn = document.getElementById("downloadMp3Btn");
+    const downloadWavBtn = document.getElementById("downloadWavBtn");
 
     // Tip modal controls
     const tipModal = document.getElementById("tipModal");
@@ -456,12 +526,14 @@
       const splitter = ctx.createChannelSplitter(2);
       const merger = ctx.createChannelMerger(2);
 
+      // Phase cancellation path (Left - Right)
       const invertR = ctx.createGain();
       invertR.gain.value = -1;
 
       const sideSum = ctx.createGain();
       sideSum.gain.value = 0.85;
 
+      // Subtle vocal presence notch around 1.8 kHz
       const vocalNotch = ctx.createBiquadFilter();
       vocalNotch.type = "peaking";
       vocalNotch.frequency.value = 1800;
@@ -471,16 +543,31 @@
       const dryGain = ctx.createGain();
       const wetGain = ctx.createGain();
 
-      const bassFilter = ctx.createBiquadFilter();
-      bassFilter.type = "lowpass";
-      bassFilter.frequency.value = 140;
-      bassFilter.Q.value = 0.7;
+      // Enhanced Kick & Bass Recovery Chain (210 Hz crossover + 95 Hz punch)
+      const bassLowpass = ctx.createBiquadFilter();
+      bassLowpass.type = "lowpass";
+      bassLowpass.frequency.value = 210;
+      bassLowpass.Q.value = 0.85;
+
+      const kickPunch = ctx.createBiquadFilter();
+      kickPunch.type = "peaking";
+      kickPunch.frequency.value = 95;
+      kickPunch.Q.value = 1.1;
+      kickPunch.gain.value = 6.5;
 
       const bassGain = ctx.createGain();
 
+      // Gentle master limiter to prevent clipping when kick is boosted
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -2.5;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
+
       source.connect(splitter);
       source.connect(dryGain);
-      source.connect(bassFilter);
+      source.connect(bassLowpass);
 
       splitter.connect(sideSum, 0);
       splitter.connect(invertR, 1);
@@ -488,7 +575,8 @@
       sideSum.connect(vocalNotch);
       vocalNotch.connect(wetGain);
 
-      bassFilter.connect(bassGain);
+      bassLowpass.connect(kickPunch);
+      kickPunch.connect(bassGain);
 
       wetGain.connect(merger, 0, 0);
       wetGain.connect(merger, 0, 1);
@@ -496,8 +584,9 @@
       bassGain.connect(merger, 0, 0);
       bassGain.connect(merger, 0, 1);
 
-      dryGain.connect(ctx.destination);
-      merger.connect(ctx.destination);
+      dryGain.connect(limiter);
+      merger.connect(limiter);
+      limiter.connect(ctx.destination);
 
       return { wetGain, dryGain, bassGain };
     }
@@ -512,12 +601,40 @@
       if (cancelGainNode && dryGainNode && bassGainNode) {
         cancelGainNode.gain.value = reduction;
         dryGainNode.gain.value = 1 - reduction;
-        bassGainNode.gain.value = bass * 0.9 * reduction;
+        // Up to 2.1x recovery gain for strong kick & bass punch
+        bassGainNode.gain.value = bass * 2.1 * reduction;
       }
     }
 
     reductionSlider.addEventListener("input", applySliderValues);
     bassSlider.addEventListener("input", applySliderValues);
+
+    function resetTrackState(openPicker = false) {
+      stopPlayback(true);
+      audioBuffer = null;
+      audioInput.value = "";
+      fileNameEl.textContent = "No file selected";
+      activeTrackBar.classList.remove("visible");
+      dropZone.style.display = "block";
+
+      seekBar.value = 0;
+      seekBar.disabled = true;
+      currentTimeEl.textContent = "0:00";
+      totalTimeEl.textContent = "0:00";
+
+      playBtn.disabled = true;
+      stopBtn.disabled = true;
+      downloadMp3Btn.disabled = true;
+      downloadWavBtn.disabled = true;
+
+      if (openPicker) {
+        audioInput.click();
+      }
+    }
+
+    discardBtn.addEventListener("click", () => {
+      resetTrackState(true);
+    });
 
     audioInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
@@ -534,11 +651,10 @@
         const arrayBuffer = await file.arrayBuffer();
         audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
 
-        if (audioBuffer.numberOfChannels < 2) {
-          fileNameEl.textContent = `${file.name} (Mono file — stereo tracks give best vocal removal)`;
-        } else {
-          fileNameEl.textContent = file.name;
-        }
+        const monoNote = audioBuffer.numberOfChannels < 2 ? " (Mono — stereo works best)" : "";
+        activeTrackName.textContent = `${file.name}${monoNote}`;
+        dropZone.style.display = "none";
+        activeTrackBar.classList.add("visible");
 
         seekBar.max = Math.floor(audioBuffer.duration);
         seekBar.value = 0;
@@ -547,7 +663,8 @@
 
         playBtn.disabled = false;
         stopBtn.disabled = false;
-        downloadBtn.disabled = false;
+        downloadMp3Btn.disabled = false;
+        downloadWavBtn.disabled = false;
         seekBar.disabled = false;
       } catch (err) {
         fileNameEl.textContent = "Could not decode audio file. Try an MP3 or WAV.";
@@ -637,50 +754,127 @@
       if (wasPlaying) startPlayback();
     });
 
-    downloadBtn.addEventListener("click", async () => {
-      if (!audioBuffer) return;
+    async function renderProcessedBuffer() {
+      const offlineCtx = new OfflineAudioContext(
+        2,
+        audioBuffer.length,
+        audioBuffer.sampleRate
+      );
 
-      downloadBtn.disabled = true;
-      downloadBtn.textContent = "Rendering WAV...";
+      const offlineSource = offlineCtx.createBufferSource();
+      offlineSource.buffer = audioBuffer;
+
+      const nodes = buildProcessingGraph(offlineCtx, offlineSource);
+      const reduction = Number(reductionSlider.value) / 100;
+      const bass = Number(bassSlider.value) / 100;
+
+      nodes.wetGain.gain.value = reduction;
+      nodes.dryGain.gain.value = 1 - reduction;
+      nodes.bassGain.gain.value = bass * 2.1 * reduction;
+
+      offlineSource.start(0);
+      return await offlineCtx.startRendering();
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    // Export compact 128 kbps MP3 (WhatsApp ready)
+    downloadMp3Btn.addEventListener("click", async () => {
+      if (!audioBuffer) return;
+      if (typeof lamejs === "undefined") {
+        alert("MP3 encoder is still loading. Try again in a moment or use WAV download.");
+        return;
+      }
+
+      downloadMp3Btn.disabled = true;
+      downloadWavBtn.disabled = true;
+      downloadMp3Btn.textContent = "Encoding MP3... Please wait";
+
+      // Let UI update before heavy encoding loop
+      await new Promise((r) => setTimeout(r, 40));
 
       try {
-        const offlineCtx = new OfflineAudioContext(
-          2,
-          audioBuffer.length,
-          audioBuffer.sampleRate
-        );
-
-        const offlineSource = offlineCtx.createBufferSource();
-        offlineSource.buffer = audioBuffer;
-
-        const nodes = buildProcessingGraph(offlineCtx, offlineSource);
-        const reduction = Number(reductionSlider.value) / 100;
-        const bass = Number(bassSlider.value) / 100;
-
-        nodes.wetGain.gain.value = reduction;
-        nodes.dryGain.gain.value = 1 - reduction;
-        nodes.bassGain.gain.value = bass * 0.9 * reduction;
-
-        offlineSource.start(0);
-        const renderedBuffer = await offlineCtx.startRendering();
-        const wavBlob = audioBufferToWav(renderedBuffer);
-
-        const url = URL.createObjectURL(wavBlob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${originalBaseName}_ClearTrack.wav`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        const renderedBuffer = await renderProcessedBuffer();
+        const mp3Blob = audioBufferToMp3(renderedBuffer, 128);
+        triggerDownload(mp3Blob, `${originalBaseName}_ClearTrack.mp3`);
       } catch (err) {
-        alert("Failed to export audio.");
+        alert("MP3 encoding failed. Try downloading as WAV instead.");
         console.error(err);
       } finally {
-        downloadBtn.disabled = false;
-        downloadBtn.textContent = "Download Instrumental (.WAV)";
+        downloadMp3Btn.disabled = false;
+        downloadWavBtn.disabled = false;
+        downloadMp3Btn.textContent = "Download MP3 (WhatsApp Ready)";
       }
     });
+
+    // Export uncompressed WAV
+    downloadWavBtn.addEventListener("click", async () => {
+      if (!audioBuffer) return;
+
+      downloadMp3Btn.disabled = true;
+      downloadWavBtn.disabled = true;
+      downloadWavBtn.textContent = "Rendering WAV...";
+
+      try {
+        const renderedBuffer = await renderProcessedBuffer();
+        const wavBlob = audioBufferToWav(renderedBuffer);
+        triggerDownload(wavBlob, `${originalBaseName}_ClearTrack.wav`);
+      } catch (err) {
+        alert("Failed to export WAV audio.");
+        console.error(err);
+      } finally {
+        downloadMp3Btn.disabled = false;
+        downloadWavBtn.disabled = false;
+        downloadWavBtn.textContent = "Download WAV (Uncompressed)";
+      }
+    });
+
+    function audioBufferToMp3(buffer, kbps = 128) {
+      const numChannels = 2;
+      const sampleRate = buffer.sampleRate;
+      const mp3encoder = new lamejs.Mp3Encoder(numChannels, sampleRate, kbps);
+
+      const leftFloat = buffer.getChannelData(0);
+      const rightFloat = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : leftFloat;
+      const len = leftFloat.length;
+
+      const leftInt16 = new Int16Array(len);
+      const rightInt16 = new Int16Array(len);
+
+      for (let i = 0; i < len; i++) {
+        const l = Math.max(-1, Math.min(1, leftFloat[i]));
+        const r = Math.max(-1, Math.min(1, rightFloat[i]));
+        leftInt16[i] = l < 0 ? l * 0x8000 : l * 0x7fff;
+        rightInt16[i] = r < 0 ? r * 0x8000 : r * 0x7fff;
+      }
+
+      const mp3Data = [];
+      const blockSize = 1152;
+      for (let i = 0; i < len; i += blockSize) {
+        const leftChunk = leftInt16.subarray(i, i + blockSize);
+        const rightChunk = rightInt16.subarray(i, i + blockSize);
+        const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+        if (mp3buf.length > 0) {
+          mp3Data.push(mp3buf);
+        }
+      }
+
+      const endBuf = mp3encoder.flush();
+      if (endBuf.length > 0) {
+        mp3Data.push(endBuf);
+      }
+
+      return new Blob(mp3Data, { type: "audio/mp3" });
+    }
 
     function audioBufferToWav(buffer) {
       const numChannels = buffer.numberOfChannels;
